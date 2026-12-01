@@ -6,12 +6,19 @@ import 'package:tugas_profil/pages/login_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
-  runApp(const MyApp());
+  String? firebaseError;
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    firebaseError = e.toString();
+  }
+  runApp(MyApp(firebaseError: firebaseError));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.firebaseError});
+
+  final String? firebaseError;
 
   @override
   Widget build(BuildContext context) {
@@ -22,21 +29,23 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
-      home: StreamBuilder<User?>(
-        stream: FirebaseAuth.instance.authStateChanges(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Scaffold(
-              body: Center(child: CircularProgressIndicator()),
-            );
-          }
-          final user = snapshot.data;
-          if (user != null) {
-            return DashboardPage(user: user);
-          }
-          return const LoginPage();
-        },
-      ),
+      home: firebaseError != null
+          ? const LoginPage()
+          : StreamBuilder<User?>(
+              stream: FirebaseAuth.instance.authStateChanges(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Scaffold(
+                    body: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                final user = snapshot.data;
+                if (user != null) {
+                  return DashboardPage(user: user);
+                }
+                return const LoginPage();
+              },
+            ),
     );
   }
 }
